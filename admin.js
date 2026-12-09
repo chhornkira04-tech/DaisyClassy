@@ -120,11 +120,7 @@ $("logout").onclick = () => {
 
 $("refresh").onclick = render;
 
-const newMonthButton = $("new-month");
-
-if (newMonthButton) {
-    newMonthButton.addEventListener("click", startNewMonth);
-}
+$("new-month").onclick = startNewMonth;
 
 $("refresh-stock").onclick = () => {
     stock = loadStock();
