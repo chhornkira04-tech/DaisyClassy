@@ -84,10 +84,8 @@ function startNewMonth() {
         .filter(o => o.paymentStatus === "Paid")
         .reduce((sum, o) => sum + Number(o.total || 0), 0);
 
-    savedTotal += thisMonthMoney;
-
-    localStorage.setItem(MONEY_KEY, String(savedTotal));
-
+    savedTotal = 0;
+    localStorage.setItem(MONEY_KEY, "0");
     // Clear orders only. Do not change stock.
     localStorage.setItem("dc_orders", "[]");
 
@@ -221,8 +219,7 @@ function render() {
     $("stat-payment").textContent =
         orders.filter(o => o.paymentStatus !== "Paid").length;
 
-    $("stat-revenue").textContent = money(savedTotal + currentPaidMoney);
-
+    $("stat-revenue").textContent = money(currentPaidMoney);
     $("orders-table").innerHTML = orders.length
         ? orders.map((o, i) => `
             <tr>
