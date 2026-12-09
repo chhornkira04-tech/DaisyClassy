@@ -1,0 +1,6 @@
+ADD YOUR OWN PRODUCT PHOTOS HERE.
+Use one photo per product:
+product-s01.jpg, product-s02.jpg, product-s03.jpg,
+product-s04.jpg, product-s05.jpg, product-p01.jpg,
+product-p02.jpg, product-d01.jpg, product-d02.jpg
+Also add aba-qr.png for your official ABA payment QR.

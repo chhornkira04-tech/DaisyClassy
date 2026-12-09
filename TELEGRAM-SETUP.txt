@@ -1,0 +1,105 @@
+DAISYCLASSY — TELEGRAM ORDER NOTIFICATIONS
+=============================================
+
+This version keeps your existing shop and adds a secure Telegram notification
+connection using Cloudflare Workers. The bot token is NOT stored in the website.
+
+IMPORTANT ABOUT YOUR CURRENT WEBSITE
+------------------------------------
+Your uploaded project currently stores orders and stock in the browser's
+localStorage. The Telegram notification will be sent when the customer submits
+the payment form ("I have paid"). It does not create shared online order storage.
+The receipt file is not uploaded; only the filename and payment reference are
+included in the browser's existing order record. This notification contains the
+order details entered by the customer.
+
+STEP 1 — CREATE A CLOUDFLARE WORKER
+-----------------------------------
+1. Sign in to Cloudflare.
+2. Open Workers & Pages.
+3. Choose Create application, then Create Worker.
+4. Give it a name such as daisyclassy-telegram.
+5. Deploy the starter Worker.
+6. Open Edit code.
+7. Replace all starter code with the contents of:
+      cloudflare-worker/worker.js
+8. Save and Deploy.
+9. Copy the Worker URL. It looks like:
+      https://daisyclassy-telegram.YOUR-SUBDOMAIN.workers.dev
+
+STEP 2 — ADD THE TELEGRAM SECRETS IN CLOUDFLARE
+-----------------------------------------------
+Open your Worker > Settings > Variables and Secrets.
+
+Add these as Secrets (not plain text website settings):
+- TELEGRAM_BOT_TOKEN = your Telegram bot token
+- TELEGRAM_CHAT_ID = your private Telegram group chat ID
+
+Do not paste your bot token into app.js, store-config.js, index.html, GitHub,
+or any file that is uploaded to GitHub.
+
+To get the group chat ID:
+1. Add your bot to your Telegram group.
+2. Give the bot permission to send messages.
+3. Send a new message in the group, for example: /start
+4. Open this URL in your browser, replacing BOT_TOKEN with your bot token:
+      https://api.telegram.org/botBOT_TOKEN/getUpdates
+5. Find the group's "chat" object and its "id". Group IDs are often negative.
+6. Save that value as TELEGRAM_CHAT_ID.
+   Do not share the token or the getUpdates URL publicly.
+7. If the bot cannot see group messages, make it an admin or adjust its
+   privacy setting with BotFather, then send another group message.
+
+STEP 3 — SET THE ALLOWED WEBSITE ORIGIN
+---------------------------------------
+In Worker > Settings > Variables and Secrets, add a plain-text variable:
+- ALLOWED_ORIGIN = https://YOUR-GITHUB-USERNAME.github.io
+
+Use only the website origin (scheme + host), not the repository path and not
+the trailing slash. Example format:
+    https://example-user.github.io
+
+If you use a custom domain, use that domain instead. Save and deploy again.
+
+STEP 4 — CONNECT YOUR WEBSITE TO THE WORKER
+-------------------------------------------
+1. Open store-config.js in the DaisyClassy project.
+2. Find:
+      telegramWorkerUrl: ""
+3. Paste your Worker URL between the quotes, for example:
+      telegramWorkerUrl: "https://daisyclassy-telegram.YOUR-SUBDOMAIN.workers.dev"
+4. Save the file.
+
+STEP 5 — UPLOAD THE UPDATED WEBSITE TO GITHUB
+---------------------------------------------
+Upload/push the contents of this updated DaisyClassy folder to your existing
+GitHub Pages repository. Do not upload your Telegram bot token or chat ID.
+
+STEP 6 — TEST
+-------------
+1. Add a product to the cart.
+2. Complete checkout.
+3. Submit the payment form.
+4. Check your Telegram group for a NEW DAISYCLASSY ORDER message.
+5. Check browser developer console if the notification fails.
+
+WHAT THE MESSAGE CONTAINS
+-------------------------
+Order number, customer name, phone, delivery address, optional note, products,
+colours, quantities, total, and optional payment reference.
+
+TROUBLESHOOTING
+---------------
+- "Origin not allowed": ALLOWED_ORIGIN must exactly match your live site origin.
+- No message: confirm bot token and chat ID are Cloudflare Secrets; bot is in
+  the group; bot can send messages; and the Worker URL is correct.
+- Telegram API error: check that the token is correct and the bot is not blocked.
+- A notification failure does not delete the order from this browser. The page
+  will still show the order success screen and a warning toast.
+
+SECURITY / PRODUCTION NOTE
+--------------------------
+This setup secures the Telegram token, but the store is still a frontend demo:
+orders and stock remain in localStorage, and the admin login is not secure.
+A public production store needs a shared database, server-side stock/order
+validation, secure admin authentication, and private receipt upload storage.
