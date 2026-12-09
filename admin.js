@@ -23,9 +23,14 @@ function restoreOrderStock(order) {
 $("login-form").onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); if (f.get("username") === "admin" && f.get("password") === "daisy123") { $("login-screen").classList.add("hidden"); $("dashboard").classList.remove("hidden"); render(); } else alert("Incorrect demo login details."); };
 $("logout").onclick = () => { $("dashboard").classList.add("hidden"); $("login-screen").classList.remove("hidden"); };
 $("refresh").onclick = render;
-$("new-month").onclick = startNewMonth;
-$("refresh-stock").onclick = () => { stock = loadStock(); renderStock(); };
 
+const newMonthButton = $("new-month");
+
+if (newMonthButton) {
+    newMonthButton.addEventListener("click", startNewMonth);
+}
+
+$("refresh-stock").onclick = () => { stock = loadStock(); renderStock(); };
 function renderStock() {
     stock = loadStock();
     $("stock-table").innerHTML = products.flatMap(p => p.colors.map(color => {
