@@ -7,7 +7,7 @@ const STORE_CONFIG = {
   accountNumber: "014627206",
   paymentQrImage: "aba-qr.png",
   // Paste your deployed Cloudflare Worker URL here after setup.
-  telegramWorkerUrl: ""
+  telegramWorkerUrl: "https://daisyclassy-telegram.chhorn-kira-04.workers.dev"
 };
 
 /*
