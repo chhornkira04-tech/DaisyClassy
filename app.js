@@ -49,7 +49,7 @@ $("year").textContent = new Date().getFullYear();
 function renderProducts() {
   const term = $("product-search").value.toLowerCase(), color = $("color-filter").value;
   $("product-grid").innerHTML = products.filter(p => p.name.toLowerCase().includes(term)).map(p => {
-    const selected = selectedColors[p.id] || "White";
+    const selected = selectedColors[p.id] || p.colors[0];
     return `<article class="product-card">
     <div class="product-art ${COLOR_CLASS[selected]}"><img class="product-photo" src="${p.image}" alt="${p.name}" onerror="this.remove()"><b>${p.id} · ${selected}</b></div>
     <div class="product-info"><h3>${p.name}</h3><p>${p.description}</p>
