@@ -217,11 +217,13 @@
   outline-offset: 2px;
   transform: none;
 }
-/* Smaller label on product pictures */
+/* Product name and selected colour without background */
 .product-art b {
   font-size: 10px;
-  padding: 3px 6px;
-  background: rgba(255, 255, 255, 0.75);
-  border-radius: 2px;
-  font-weight: 500;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  font-weight: 600;
+  color: #242521;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.8);
 }
