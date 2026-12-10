@@ -42,17 +42,6 @@ function saveStock() {
   localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
 }
 
-window.addEventListener("storage", event => {
-  if (event.key === STOCK_KEY && event.newValue) {
-    stock = JSON.parse(event.newValue);
-    renderProducts();
-
-    if (!$("cart-view").classList.contains("hidden")) {
-      renderCart();
-    }
-  }
-});
-
 const $ = id => document.getElementById(id);
 
 const money = n => new Intl.NumberFormat("en-US", {
@@ -71,6 +60,20 @@ function toast(message) {
   t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 2200);
 }
+
+window.addEventListener("storage", event => {
+  if (event.key === STOCK_KEY && event.newValue) {
+    stock = JSON.parse(event.newValue);
+    renderProducts();
+
+    if (!$("cart-view").classList.contains("hidden")) {
+      renderCart();
+    }
+  }
+});
+
+
+/* NAVIGATION */
 
 function setView(view) {
   ["shop", "cart", "checkout", "payment", "success", "orders"]
@@ -127,7 +130,6 @@ function changeGalleryPhoto(id, direction) {
 
 function renderProducts() {
   const term = $("product-search").value.toLowerCase();
-  const color = $("color-filter").value;
 
   $("product-grid").innerHTML = products
     .filter(p => p.name.toLowerCase().includes(term))
@@ -156,6 +158,7 @@ function renderProducts() {
                 class="product-photo"
                 src="${photos[photoIndex]}"
                 alt="${p.name} photo ${photoIndex + 1}"
+                draggable="false"
                 onerror="this.style.opacity='0'"
               >
 
@@ -276,22 +279,33 @@ function renderProducts() {
   });
 
 
-  // Swipe left and right on mobile
+  // Swipe on phones and drag on computers
   document.querySelectorAll(".product-gallery").forEach(gallery => {
     let startX = 0;
     let startY = 0;
+    let dragging = false;
 
-    gallery.addEventListener("touchstart", e => {
-      startX = e.changedTouches[0].screenX;
-      startY = e.changedTouches[0].screenY;
-    }, { passive: true });
+    gallery.addEventListener("pointerdown", e => {
+      if (e.target.closest("button")) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
 
-    gallery.addEventListener("touchend", e => {
-      const endX = e.changedTouches[0].screenX;
-      const endY = e.changedTouches[0].screenY;
+      startX = e.clientX;
+      startY = e.clientY;
+      dragging = true;
 
-      const differenceX = startX - endX;
-      const differenceY = startY - endY;
+      gallery.classList.add("dragging");
+
+      gallery.setPointerCapture(e.pointerId);
+    });
+
+    gallery.addEventListener("pointerup", e => {
+      if (!dragging) return;
+
+      const differenceX = startX - e.clientX;
+      const differenceY = startY - e.clientY;
+
+      dragging = false;
+      gallery.classList.remove("dragging");
 
       if (
         Math.abs(differenceX) > 40 &&
@@ -302,7 +316,12 @@ function renderProducts() {
           differenceX > 0 ? 1 : -1
         );
       }
-    }, { passive: true });
+    });
+
+    gallery.addEventListener("pointercancel", () => {
+      dragging = false;
+      gallery.classList.remove("dragging");
+    });
   });
 }
 
@@ -333,7 +352,7 @@ function updateCount() {
 
 function total() {
   return cart.reduce(
-    (s, x) => s + (products.find(p => p.id === x.id)?.price || 0) * x.qty,
+    (s, x) => (s + (products.find(p => p.id === x.id)?.price || 0) * x.qty),
     0
   );
 }

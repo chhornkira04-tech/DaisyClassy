@@ -36,3 +36,159 @@
 .delivery-line{padding-top:15px;border-top:1px solid var(--line);color:var(--muted)}
 .delivery-line strong{color:#65765b;font-size:12px}
 .add-button:disabled{opacity:.45;cursor:not-allowed}
+
+/* =====================================
+   DAISYCLASSY PRODUCT PHOTO GALLERY
+===================================== */
+
+.product-gallery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.product-gallery .product-photo {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.gallery-label {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 3;
+}
+
+.gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #242521;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+  transition: background 0.2s ease;
+}
+
+.gallery-arrow:hover {
+  background: white;
+}
+
+.gallery-prev {
+  left: 9px;
+}
+
+.gallery-next {
+  right: 9px;
+}
+
+.gallery-dots {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  z-index: 4;
+}
+
+.gallery-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+}
+
+.gallery-dot.active {
+  background: white;
+  transform: scale(1.3);
+}
+
+/* Keep product name visible above the photo */
+.product-art b {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+}
+
+/* Mobile gallery */
+@media (max-width: 600px) {
+  .gallery-arrow {
+    width: 31px;
+    height: 31px;
+    font-size: 17px;
+  }
+
+  .gallery-prev {
+    left: 6px;
+  }
+
+  .gallery-next {
+    right: 6px;
+  }
+
+  .gallery-dots {
+    bottom: 11px;
+  }
+}
+
+/* DaisyClassy product gallery: phone + computer */
+
+.product-gallery {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.product-gallery.dragging {
+  cursor: grabbing;
+}
+
+.product-gallery img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* DaisyClassy product gallery for phones and computers */
+
+.product-gallery {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.product-gallery.dragging {
+  cursor: grabbing;
+}
+
+.product-gallery img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
