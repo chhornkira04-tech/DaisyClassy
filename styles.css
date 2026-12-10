@@ -227,3 +227,82 @@
   color: #242521;
   text-shadow: 0 1px 3px rgba(255, 255, 255, 0.8);
 }
+
+/* DaisyClassy elegant contact footer */
+
+.site-footer {
+  padding: 55px 9% 22px;
+  text-align: left;
+}
+
+.footer-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 40px;
+  padding-bottom: 38px;
+}
+
+.footer-brand p {
+  color: #d9d8d0;
+  font: 17px var(--serif);
+  margin: 14px 0;
+}
+
+.footer-brand .footer-tagline {
+  max-width: 300px;
+  color: #a6a59c;
+  font: 12px/1.8 var(--sans);
+}
+
+.footer-contact h3 {
+  color: #fff;
+  font: 23px var(--serif);
+  margin: 0 0 20px;
+}
+
+.footer-contact a {
+  display: block;
+  color: #d9d8d0;
+  text-decoration: none;
+  font-size: 13px;
+  margin: 14px 0;
+  transition: color .2s ease;
+}
+
+.footer-contact a span {
+  display: inline-block;
+  width: 25px;
+  color: #c4bea0;
+}
+
+.footer-contact a:hover {
+  color: #c4bea0;
+}
+
+.footer-bottom {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-top: 20px;
+  border-top: 1px solid #494a43;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  color: #a6a59c;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 600px) {
+  .footer-content {
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    line-height: 1.7;
+  }
+}
