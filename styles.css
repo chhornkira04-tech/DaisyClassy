@@ -192,3 +192,36 @@
   -webkit-user-drag: none;
 }
 
+/* Smaller and more elegant product colour selectors */
+
+.color-options {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 9px 0;
+}
+
+.color-dot {
+  width: 13px;
+  height: 13px;
+  min-width: 13px;
+  min-height: 13px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #c9c7bf;
+  transition: outline 0.2s ease;
+}
+
+.color-dot.selected {
+  outline: 1px solid #242521;
+  outline-offset: 2px;
+  transform: none;
+}
+/* Smaller label on product pictures */
+.product-art b {
+  font-size: 10px;
+  padding: 3px 6px;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 2px;
+  font-weight: 500;
+}
