@@ -2,45 +2,110 @@
 const products = PRODUCTS;
 
 const COLOR_CLASS = {
-  White: "white", Black: "black", Blue: "blue", Red: "red",
-  Lilac: "lilac", Lavender: "lilac", Pink: "pink", Cream: "cream",
+  White: "white",
+  Black: "black",
+  Blue: "blue",
+  Red: "red",
+  Lilac: "lilac",
+  Lavender: "lilac",
+  Pink: "pink",
+  Cream: "cream",
   "Baby Blue": "baby-blue"
 };
 
 let cart = JSON.parse(localStorage.getItem("dc_cart") || "[]");
 let selectedColors = {};
 let currentOrder = null;
-let orders = JSON.parse(localStorage.getItem("dc_orders") || "[]");
 let galleryIndexes = {};
 
-const STOCK_KEY = "dc_stock";
+// Shared stock comes from Supabase.
+let stock = {};
+let stockLoaded = false;
+let stockLoadFailed = false;
 
-function loadStock() {
-  const saved = JSON.parse(localStorage.getItem(STOCK_KEY) || "null");
-  const data = saved && typeof saved === "object" ? saved : {};
-
-  products.forEach(p => p.colors.forEach(color => {
-    const key = `${p.id}|${color}`;
-    if (!Number.isInteger(data[key]) || data[key] < 0) data[key] = 10;
-  }));
-
-  localStorage.setItem(STOCK_KEY, JSON.stringify(data));
-  return data;
-}
-
-let stock = loadStock();
+const db = window.DC_SUPABASE;
 
 function stockKey(id, color) {
   return `${id}|${color}`;
 }
 
 function available(id, color) {
-  return Number(stock[stockKey(id, color)] || 0);
+  if (!stockLoaded) return 0;
+  return Number(stock[stockKey(id, color)] ?? 0);
 }
 
-function saveStock() {
-  localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
+/* SUPABASE STOCK */
+
+async function loadSharedStock(showError = true) {
+  if (!db) {
+    stockLoadFailed = true;
+
+    console.error(
+      "Supabase is not initialized. Check index.html and store-config.js."
+    );
+
+    renderProducts();
+
+    if (showError) {
+      toast("Database connection is unavailable. Please refresh the page.");
+    }
+
+    return false;
+  }
+
+  const { data, error } = await db
+    .from("product_stock")
+    .select("product_id, color, quantity");
+
+  if (error) {
+    stockLoadFailed = true;
+
+    console.error("Could not load shared stock:", error);
+
+    renderProducts();
+
+    if (showError) {
+      toast("Could not load stock. Please refresh the page.");
+    }
+
+    return false;
+  }
+
+  const updatedStock = {};
+
+  (data || []).forEach(row => {
+    updatedStock[stockKey(row.product_id, row.color)] =
+      Number(row.quantity);
+  });
+
+  stock = updatedStock;
+  stockLoaded = true;
+  stockLoadFailed = false;
+
+  renderProducts();
+
+  if (!$("cart-view").classList.contains("hidden")) {
+    renderCart();
+  }
+
+  return true;
 }
+
+function listenForStockChanges() {
+  if (!db) return;
+
+  db.channel("daisyclassy-stock-updates")
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "product_stock"
+    }, () => {
+      loadSharedStock(false);
+    })
+    .subscribe();
+}
+
+/* GENERAL SETTINGS */
 
 const $ = id => document.getElementById(id);
 
@@ -50,67 +115,78 @@ const money = n => new Intl.NumberFormat("en-US", {
 }).format(n);
 
 function save() {
+  // Only the customer's cart is stored in this browser.
+  // Orders and stock are stored centrally in Supabase.
   localStorage.setItem("dc_cart", JSON.stringify(cart));
-  localStorage.setItem("dc_orders", JSON.stringify(orders));
 }
 
 function toast(message) {
   const t = $("toast");
+
+  if (!t) return;
+
   t.textContent = message;
   t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2200);
+
+  setTimeout(() => {
+    t.classList.remove("show");
+  }, 2200);
 }
-
-window.addEventListener("storage", event => {
-  if (event.key === STOCK_KEY && event.newValue) {
-    stock = JSON.parse(event.newValue);
-    renderProducts();
-
-    if (!$("cart-view").classList.contains("hidden")) {
-      renderCart();
-    }
-  }
-});
-
 
 /* NAVIGATION */
 
 function setView(view) {
   ["shop", "cart", "checkout", "payment", "success", "orders"]
-    .forEach(v => $(v + "-view").classList.toggle("hidden", v !== view));
+    .forEach(v => {
+      $(v + "-view").classList.toggle("hidden", v !== view);
+    });
 
   $("hero").classList.toggle("hidden", view !== "shop");
 
-  document.querySelectorAll(".nav-button").forEach(b =>
+  document.querySelectorAll(".nav-button").forEach(b => {
     b.classList.toggle(
       "active",
       b.dataset.view === view ||
-      (view === "checkout" || view === "payment" || view === "success") &&
-      b.dataset.view === "cart"
-    )
-  );
+      (
+        (view === "checkout" || view === "payment" || view === "success") &&
+        b.dataset.view === "cart"
+      )
+    );
+  });
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 
-  if (view === "cart") renderCart();
+  if (view === "cart") {
+    renderCart();
+  }
 }
 
-document.querySelectorAll(".nav-button")
-  .forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+document.querySelectorAll(".nav-button").forEach(b => {
+  b.addEventListener("click", () => {
+    setView(b.dataset.view);
+  });
+});
 
-$("explore-button").onclick = () =>
-  document.getElementById("shop-view").scrollIntoView({ behavior: "smooth" });
+$("explore-button").onclick = () => {
+  document.getElementById("shop-view").scrollIntoView({
+    behavior: "smooth"
+  });
+};
 
-$("mobile-menu").onclick = () =>
+$("mobile-menu").onclick = () => {
   document.querySelector(".main-nav").classList.toggle("menu-open");
+};
 
 $("year").textContent = new Date().getFullYear();
-
 
 /* PRODUCT PHOTO GALLERY */
 
 function changeGalleryPhoto(id, direction) {
   const product = products.find(p => p.id === id);
+
   if (!product) return;
 
   const photos = product.images && product.images.length
@@ -126,7 +202,6 @@ function changeGalleryPhoto(id, direction) {
 
   renderProducts();
 }
-
 
 function renderProducts() {
   const term = $("product-search").value.toLowerCase();
@@ -147,10 +222,30 @@ function renderProducts() {
 
       galleryIndexes[p.id] = photoIndex;
 
+      const quantity = available(p.id, selected);
+
+      let buttonText = "LOADING...";
+      let stockText = "Loading stock...";
+      let buttonDisabled = true;
+
+      if (stockLoaded) {
+        if (quantity > 0) {
+          buttonText = "ADD +";
+          stockText = `${quantity} available`;
+          buttonDisabled = false;
+        } else {
+          buttonText = "SOLD OUT";
+          stockText = "Out of stock";
+        }
+      } else if (stockLoadFailed) {
+        buttonText = "UNAVAILABLE";
+        stockText = "Stock could not be loaded";
+      }
+
       return `
         <article class="product-card">
 
-          <div class="product-art ${COLOR_CLASS[selected]}">
+          <div class="product-art ${COLOR_CLASS[selected] || ""}">
 
             <div class="product-gallery" data-gallery="${p.id}">
 
@@ -162,7 +257,9 @@ function renderProducts() {
                 onerror="this.style.opacity='0'"
               >
 
-              <b class="gallery-label">${p.id} · ${selected}</b>
+              <b class="gallery-label">
+                ${p.id} · ${selected}
+              </b>
 
               ${photos.length > 1 ? `
                 <button
@@ -198,12 +295,14 @@ function renderProducts() {
           <div class="product-info">
 
             <h3>${p.name}</h3>
+
             <p>${p.description}</p>
 
             <div class="color-options">
               ${p.colors.map(c => `
                 <button
-                  class="color-dot ${COLOR_CLASS[c]} ${c === selected ? "selected" : ""}"
+                  type="button"
+                  class="color-dot ${COLOR_CLASS[c] || ""} ${c === selected ? "selected" : ""}"
                   aria-label="${c}"
                   title="${c}"
                   data-product="${p.id}"
@@ -221,27 +320,23 @@ function renderProducts() {
               </div>
 
               <button
+                type="button"
                 class="add-button"
                 data-add="${p.id}"
                 data-color="${selected}"
-                ${available(p.id, selected) <= 0 ? "disabled" : ""}
+                ${buttonDisabled ? "disabled" : ""}
               >
-                ${available(p.id, selected) <= 0 ? "SOLD OUT" : "ADD +"}
+                ${buttonText}
               </button>
 
             </div>
 
-            <p class="stock-note">
-              ${available(p.id, selected) > 0
-          ? `${available(p.id, selected)} available`
-          : "Out of stock"}
-            </p>
+            <p class="stock-note">${stockText}</p>
 
           </div>
         </article>
       `;
     }).join("");
-
 
   // Select product colour
   document.querySelectorAll("[data-product]").forEach(b => {
@@ -251,33 +346,36 @@ function renderProducts() {
     };
   });
 
-
   // Add product to cart
   document.querySelectorAll("[data-add]").forEach(b => {
-    b.onclick = () => addToCart(b.dataset.add, b.dataset.color);
+    b.onclick = () => {
+      addToCart(b.dataset.add, b.dataset.color);
+    };
   });
-
 
   // Previous photo
   document.querySelectorAll("[data-gallery-prev]").forEach(b => {
-    b.onclick = () => changeGalleryPhoto(b.dataset.galleryPrev, -1);
+    b.onclick = () => {
+      changeGalleryPhoto(b.dataset.galleryPrev, -1);
+    };
   });
-
 
   // Next photo
   document.querySelectorAll("[data-gallery-next]").forEach(b => {
-    b.onclick = () => changeGalleryPhoto(b.dataset.galleryNext, 1);
+    b.onclick = () => {
+      changeGalleryPhoto(b.dataset.galleryNext, 1);
+    };
   });
-
 
   // Photo dots
   document.querySelectorAll("[data-gallery-dot]").forEach(b => {
     b.onclick = () => {
-      galleryIndexes[b.dataset.galleryDot] = Number(b.dataset.photoIndex);
+      galleryIndexes[b.dataset.galleryDot] =
+        Number(b.dataset.photoIndex);
+
       renderProducts();
     };
   });
-
 
   // Swipe on phones and drag on computers
   document.querySelectorAll(".product-gallery").forEach(gallery => {
@@ -294,7 +392,6 @@ function renderProducts() {
       dragging = true;
 
       gallery.classList.add("dragging");
-
       gallery.setPointerCapture(e.pointerId);
     });
 
@@ -325,10 +422,14 @@ function renderProducts() {
   });
 }
 
-
 /* SHOPPING CART */
 
 function addToCart(id, color) {
+  if (!stockLoaded) {
+    toast("Please wait. Stock is still loading.");
+    return;
+  }
+
   const found = cart.find(x => x.id === id && x.color === color);
   const wanted = (found?.qty || 0) + 1;
 
@@ -337,11 +438,19 @@ function addToCart(id, color) {
     return;
   }
 
-  if (found) found.qty++;
-  else cart.push({ id, color, qty: 1 });
+  if (found) {
+    found.qty++;
+  } else {
+    cart.push({
+      id,
+      color,
+      qty: 1
+    });
+  }
 
   save();
   updateCount();
+
   toast(`${id}-${color} added to cart`);
 }
 
@@ -352,7 +461,9 @@ function updateCount() {
 
 function total() {
   return cart.reduce(
-    (s, x) => (s + (products.find(p => p.id === x.id)?.price || 0) * x.qty),
+    (s, x) => (
+      s + (products.find(p => p.id === x.id)?.price || 0) * x.qty
+    ),
     0
   );
 }
@@ -362,41 +473,60 @@ function renderCart() {
     $("cart-content").innerHTML = `
       <div class="empty-state">
         <h3>Your cart is waiting</h3>
-        <p class="muted">Find something you love in our collection.</p>
+
+        <p class="muted">
+          Find something you love in our collection.
+        </p>
+
         <button class="primary-button" onclick="setView('shop')">
           Shop collection →
         </button>
       </div>`;
+
     return;
   }
 
   $("cart-content").innerHTML = `
     ${cart.map((x, i) => `
       <div class="cart-row">
+
         <div class="cart-thumb">${x.id}</div>
+
         <div>
           <h3>${products.find(p => p.id === x.id).name}</h3>
-          <p>${x.color} · ${money(products.find(p => p.id === x.id).price)}</p>
+          <p>
+            ${x.color} · ${money(products.find(p => p.id === x.id).price)}
+          </p>
         </div>
+
         <div class="quantity">
           <button data-qty="${i}" data-change="-1">−</button>
           <span>${x.qty}</span>
           <button data-qty="${i}" data-change="1">+</button>
         </div>
-        <button class="remove-button" data-remove="${i}">Remove</button>
+
+        <button class="remove-button" data-remove="${i}">
+          Remove
+        </button>
+
       </div>
     `).join("")}
 
     <div class="summary-line delivery-line">
-      <span>Delivery</span><strong>Free delivery</strong>
+      <span>Delivery</span>
+      <strong>Free delivery</strong>
     </div>
 
     <div class="cart-total">
-      <span>Total</span><strong>${money(total())}</strong>
+      <span>Total</span>
+      <strong>${money(total())}</strong>
     </div>
 
     <div class="cart-actions">
-      <button class="text-button" onclick="setView('shop')">Continue shopping</button>
+      <button class="text-button" onclick="setView('shop')">
+        Continue shopping
+      </button>
+
       <button class="primary-button" id="checkout-button">
         Continue to checkout →
       </button>
@@ -404,8 +534,13 @@ function renderCart() {
 
   document.querySelectorAll("[data-qty]").forEach(b => {
     b.onclick = () => {
-      const i = +b.dataset.qty;
-      const next = cart[i].qty + (+b.dataset.change);
+      if (!stockLoaded) {
+        toast("Please wait. Stock is still loading.");
+        return;
+      }
+
+      const i = Number(b.dataset.qty);
+      const next = cart[i].qty + Number(b.dataset.change);
 
       if (next > available(cart[i].id, cart[i].color)) {
         toast("Not enough stock available.");
@@ -414,7 +549,9 @@ function renderCart() {
 
       cart[i].qty = next;
 
-      if (cart[i].qty <= 0) cart.splice(i, 1);
+      if (cart[i].qty <= 0) {
+        cart.splice(i, 1);
+      }
 
       save();
       updateCount();
@@ -424,7 +561,8 @@ function renderCart() {
 
   document.querySelectorAll("[data-remove]").forEach(b => {
     b.onclick = () => {
-      cart.splice(+b.dataset.remove, 1);
+      cart.splice(Number(b.dataset.remove), 1);
+
       save();
       updateCount();
       renderCart();
@@ -434,17 +572,26 @@ function renderCart() {
   $("checkout-button").onclick = () => {
     if (!cart.length) return;
 
+    if (!stockLoaded) {
+      toast("Please wait. Stock is still loading.");
+      return;
+    }
+
     const unavailable = cart.find(
       x => x.qty > available(x.id, x.color)
     );
 
     if (unavailable) {
-      toast(`Only ${available(unavailable.id, unavailable.color)} left for ${unavailable.id} ${unavailable.color}.`);
+      toast(
+        `Only ${available(unavailable.id, unavailable.color)} left for ${unavailable.id} ${unavailable.color}.`
+      );
+
       renderCart();
       return;
     }
 
     $("checkout-summary").innerHTML = summaryHTML();
+
     setView("checkout");
   };
 }
@@ -455,20 +602,26 @@ function summaryHTML() {
 
     ${cart.map(x => `
       <div class="summary-line">
-        <span>${products.find(p => p.id === x.id).name} · ${x.color} × ${x.qty}</span>
-        <strong>${money(products.find(p => p.id === x.id).price * x.qty)}</strong>
+        <span>
+          ${products.find(p => p.id === x.id).name} · ${x.color} × ${x.qty}
+        </span>
+
+        <strong>
+          ${money(products.find(p => p.id === x.id).price * x.qty)}
+        </strong>
       </div>
     `).join("")}
 
     <div class="summary-line delivery-line">
-      <span>Delivery</span><strong>Free delivery</strong>
+      <span>Delivery</span>
+      <strong>Free delivery</strong>
     </div>
 
     <div class="summary-line summary-total">
-      <span>Total</span><strong>${money(total())}</strong>
+      <span>Total</span>
+      <strong>${money(total())}</strong>
     </div>`;
 }
-
 
 /* CHECKOUT */
 
@@ -483,15 +636,21 @@ $("checkout-form").onsubmit = e => {
   const f = new FormData(e.target);
 
   currentOrder = {
-    number: "DC-" + (10001 + orders.length),
+    number: "DC-" + Date.now().toString().slice(-8) +
+      Math.floor(100 + Math.random() * 900),
+
     name: f.get("name"),
     phone: f.get("phone"),
     address: f.get("address"),
     note: f.get("note"),
+
     items: cart.map(x => ({ ...x })),
+
     total: total(),
+
     status: "Awaiting payment verification",
     paymentStatus: "Proof not submitted",
+
     createdAt: new Date().toISOString()
   };
 
@@ -501,15 +660,20 @@ $("checkout-form").onsubmit = e => {
   setView("payment");
 };
 
-
 /* TELEGRAM NOTIFICATION */
 
 async function sendTelegramOrderNotification(order) {
   const endpoint = STORE_CONFIG.telegramWorkerUrl;
 
   if (!endpoint) {
-    console.warn("Telegram notification is not configured. Add the Cloudflare Worker URL to store-config.js.");
-    return { sent: false, skipped: true };
+    console.warn(
+      "Telegram notification is not configured. Add the Cloudflare Worker URL to store-config.js."
+    );
+
+    return {
+      sent: false,
+      skipped: true
+    };
   }
 
   const payload = {
@@ -521,8 +685,12 @@ async function sendTelegramOrderNotification(order) {
     total: order.total,
     currency: STORE_CONFIG.currency,
     paymentReference: order.reference || "",
+
     items: order.items.map(item => ({
-      product: products.find(p => p.id === item.id)?.name || ("Product " + item.id),
+      product:
+        products.find(p => p.id === item.id)?.name ||
+        ("Product " + item.id),
+
       productId: item.id,
       color: item.color,
       quantity: item.qty
@@ -531,129 +699,232 @@ async function sendTelegramOrderNotification(order) {
 
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+
+    headers: {
+      "Content-Type": "application/json"
+    },
+
     body: JSON.stringify(payload)
   });
 
   if (!response.ok) {
     const details = await response.text().catch(() => "");
+
     throw new Error(
-      "Telegram Worker returned " + response.status +
+      "Telegram Worker returned " +
+      response.status +
       (details ? ": " + details : "")
     );
   }
 
-  return response.json().catch(() => ({ sent: true }));
+  return response.json().catch(() => ({
+    sent: true
+  }));
 }
 
-
-/* PAYMENT FORM */
+/* PAYMENT FORM — SAVE ORDER TO SUPABASE */
 
 $("payment-form").onsubmit = async e => {
   e.preventDefault();
 
   if (!currentOrder) return;
 
-  const unavailable = currentOrder.items.find(
-    x => x.qty > available(x.id, x.color)
-  );
-
-  if (unavailable) {
-    toast("Stock changed while you were checking out. Please update your cart.");
-    cart = currentOrder.items.map(x => ({ ...x }));
-    currentOrder = null;
-    save();
-    updateCount();
-    setView("cart");
+  if (!db) {
+    toast("Database connection is unavailable. Please refresh and try again.");
     return;
   }
 
   const submitButton =
     e.submitter || e.target.querySelector('button[type="submit"]');
 
-  const originalButtonText = submitButton ? submitButton.innerHTML : "";
+  const originalButtonText = submitButton
+    ? submitButton.innerHTML
+    : "";
 
   if (submitButton) {
     submitButton.disabled = true;
     submitButton.textContent = "Submitting order...";
   }
 
-  const f = new FormData(e.target);
-
-  currentOrder.items.forEach(x => {
-    stock[stockKey(x.id, x.color)] -= x.qty;
-  });
-
-  saveStock();
-
-  currentOrder.stockDeducted = true;
-  currentOrder.reference = f.get("reference") || "";
-  currentOrder.receiptName = f.get("receipt")?.name || "";
-  currentOrder.paymentStatus = "Awaiting admin verification";
-
-  orders.push(currentOrder);
-  save();
-
-  cart = [];
-  save();
-  renderProducts();
-  updateCount();
-
-  let telegramSent = false;
-
   try {
-    const result = await sendTelegramOrderNotification(currentOrder);
-    telegramSent = !!result.sent;
+    const f = new FormData(e.target);
+
+    currentOrder.reference = f.get("reference") || "";
+    currentOrder.receiptName = f.get("receipt")?.name || "";
+
+    currentOrder.paymentStatus = "Awaiting admin verification";
+
+    const orderPayload = {
+      order_number: currentOrder.number,
+      customer_name: currentOrder.name,
+      phone: currentOrder.phone,
+      address: currentOrder.address,
+      note: currentOrder.note || "",
+
+      items: currentOrder.items.map(item => ({
+        id: item.id,
+        color: item.color,
+        qty: item.qty
+      })),
+
+      total: currentOrder.total,
+      payment_reference: currentOrder.reference,
+      receipt_name: currentOrder.receiptName
+    };
+
+    // Supabase saves the order and deducts stock in one transaction.
+    const { data, error } = await db.rpc("place_customer_order", {
+      p_order: orderPayload
+    });
+
+    if (error) {
+      console.error("Supabase order submission failed:", error);
+
+      if (
+        error.message &&
+        error.message.toLowerCase().includes("not enough stock")
+      ) {
+        await loadSharedStock(false);
+
+        toast(
+          "Some items are no longer available in that quantity. Your cart has not been submitted."
+        );
+      } else {
+        toast("We could not submit your order. Please try again.");
+      }
+
+      return;
+    }
+
+    currentOrder.id = data?.id || null;
+
+    currentOrder.status =
+      data?.status || "Awaiting payment verification";
+
+    currentOrder.paymentStatus =
+      data?.payment_status || "Awaiting admin verification";
+
+    currentOrder.createdAt =
+      data?.created_at || new Date().toISOString();
+
+    currentOrder.stockDeducted = true;
+
+    cart = [];
+
+    save();
+    updateCount();
+
+    await loadSharedStock(false);
+
+    let telegramSent = false;
+
+    try {
+      const result =
+        await sendTelegramOrderNotification(currentOrder);
+
+      telegramSent = !!result.sent;
+
+    } catch (error) {
+      console.error(
+        "Could not send DaisyClassy Telegram notification:",
+        error
+      );
+    }
+
+    $("success-number").textContent = currentOrder.number;
+
+    setView("success");
+
+    if (telegramSent) {
+      toast("Order received and Telegram notification sent!");
+    } else {
+      toast("Order received! Telegram notification could not be sent.");
+    }
+
   } catch (error) {
-    console.error("Could not send DaisyClassy Telegram notification:", error);
-  }
+    console.error("Order submission error:", error);
 
-  $("success-number").textContent = currentOrder.number;
-  setView("success");
+    toast(
+      "Something went wrong while submitting your order. Please try again."
+    );
 
-  if (telegramSent) {
-    toast("Order received and Telegram notification sent!");
-  } else {
-    toast("Order saved, but Telegram notification was not sent.");
-  }
-
-  if (submitButton) {
-    submitButton.disabled = false;
-    submitButton.innerHTML = originalButtonText;
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.innerHTML = originalButtonText;
+    }
   }
 };
 
-$("back-to-checkout").onclick = () => setView("checkout");
+$("back-to-checkout").onclick = () => {
+  setView("checkout");
+};
 
 $("track-new-order").onclick = () => {
   setView("orders");
-  $("track-form").elements.orderNumber.value = currentOrder.number;
-  $("track-form").elements.phone.value = currentOrder.phone;
+
+  $("track-form").elements.orderNumber.value =
+    currentOrder.number;
+
+  $("track-form").elements.phone.value =
+    currentOrder.phone;
+
   $("track-form").requestSubmit();
 };
 
-$("continue-shopping").onclick = () => setView("shop");
+$("continue-shopping").onclick = () => {
+  setView("shop");
+};
 
+/* ORDER TRACKING — READ FROM SUPABASE */
 
-/* ORDER TRACKING */
-
-$("track-form").onsubmit = e => {
+$("track-form").onsubmit = async e => {
   e.preventDefault();
 
   const f = new FormData(e.target);
+
   const num = f.get("orderNumber").trim().toUpperCase();
   const phone = f.get("phone").trim();
 
-  const order = orders.find(
-    o => o.number.toUpperCase() === num && o.phone.trim() === phone
+  if (!db) {
+    toast("Order tracking is temporarily unavailable.");
+    return;
+  }
+
+  $("tracking-result").innerHTML = `
+    <div class="panel tracking-card">
+      <p class="muted">Looking up your order...</p>
+    </div>`;
+
+  const { data: order, error } = await db.rpc(
+    "track_customer_order",
+    {
+      p_order_number: num,
+      p_phone: phone
+    }
   );
+
+  if (error) {
+    console.error("Order tracking failed:", error);
+
+    $("tracking-result").innerHTML = `
+      <div class="panel tracking-card">
+        <strong>We couldn't check your order right now.</strong>
+        <p class="muted">Please try again in a moment.</p>
+      </div>`;
+
+    return;
+  }
 
   if (!order) {
     $("tracking-result").innerHTML = `
       <div class="panel tracking-card">
         <strong>We couldn't find that order.</strong>
-        <p class="muted">Check your order number and phone number.</p>
+        <p class="muted">
+          Check your order number and phone number.
+        </p>
       </div>`;
+
     return;
   }
 
@@ -673,33 +944,49 @@ $("track-form").onsubmit = e => {
 
   $("tracking-result").innerHTML = `
     <div class="panel tracking-card">
+
       <p class="eyebrow">ORDER ${order.number}</p>
+
       <h3>${order.name}</h3>
-      <p class="muted">Total: ${money(order.total)}</p>
-      <span class="status-pill">${order.status}</span>
+
+      <p class="muted">
+        Total: ${money(order.total)}
+      </p>
+
+      <span class="status-pill">
+        ${order.status}
+      </span>
 
       <div class="status-steps">
-        ${steps.map((s, i) => `
-          <div class="status-step ${i < done ? "done" : ""}">${s}</div>
+        ${steps.map((step, i) => `
+          <div class="status-step ${i < done ? "done" : ""}">
+            ${step}
+          </div>
         `).join("")}
       </div>
 
-      <p class="small muted">Payment: ${order.paymentStatus}</p>
+      <p class="small muted">
+        Payment: ${order.paymentStatus}
+      </p>
+
     </div>`;
 };
-
 
 /* SEARCH AND FILTER */
 
 $("product-search").oninput = renderProducts;
 $("color-filter").onchange = renderProducts;
 
-
 /* BANK AND PAYMENT SETTINGS */
 
-$("payment-bank-name").textContent = STORE_CONFIG.bankName.toUpperCase();
-$("payment-account-name").textContent = STORE_CONFIG.accountName;
-$("payment-account-number").textContent = STORE_CONFIG.accountNumber;
+$("payment-bank-name").textContent =
+  STORE_CONFIG.bankName.toUpperCase();
+
+$("payment-account-name").textContent =
+  STORE_CONFIG.accountName;
+
+$("payment-account-number").textContent =
+  STORE_CONFIG.accountNumber;
 
 const qr = $("payment-qr");
 
@@ -715,24 +1002,38 @@ qr.onerror = () => {
   $("qr-fallback").classList.remove("hidden");
 };
 
-
 /* START WEBSITE */
 
-renderProducts();
 updateCount();
 
+// Show products immediately, before Supabase finishes loading.
+renderProducts();
+
+// Load shared stock from Supabase.
+loadSharedStock().then(loaded => {
+  if (loaded) {
+    listenForStockChanges();
+  }
+});
 
 /* WELCOME SCREEN */
 
-const shopNowButton = document.getElementById("shop-now-button");
+const shopNowButton =
+  document.getElementById("shop-now-button");
 
 if (shopNowButton) {
   shopNowButton.addEventListener("click", () => {
-    document.getElementById("welcome-screen").classList.add("hidden");
+    document.getElementById("welcome-screen")
+      .classList.add("hidden");
 
     document.querySelectorAll(".store-content")
-      .forEach(element => element.classList.remove("hidden"));
+      .forEach(element => {
+        element.classList.remove("hidden");
+      });
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   });
 }

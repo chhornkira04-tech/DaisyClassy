@@ -1,17 +1,178 @@
+
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>DaisyClassy Admin</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="admin.css"></head>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DaisyClassy Admin</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+
 <body class="admin-body">
-<header class="site-header"><a class="brand" href="index.html">Daisy<span>Classy</span><i>.</i></a><span class="admin-label">ADMIN DASHBOARD</span><a class="text-button" href="index.html">View store ↗</a></header>
+
+<header class="site-header">
+  <a class="brand" href="index.html">
+    Daisy<span>Classy</span><i>.</i>
+  </a>
+  <span class="admin-label">ADMIN DASHBOARD</span>
+  <a class="text-button" href="index.html">View store ↗</a>
+</header>
+
 <main class="admin-main">
-<div id="login-screen" class="panel login-panel"><p class="eyebrow">PRIVATE AREA</p><h1>Welcome back</h1><p class="muted"></p><form id="login-form"><label>Username<input name="username" required value="admin"></label><label>Password<input name="password" type="password" required placeholder="Enter demo password"></label><button class="primary-button full-width">Log in</button></form><p class="small muted"><strong></strong></p></div>
-<div id="dashboard" class="hidden">
-<div class="admin-heading"><div><p class="eyebrow">DAISYCLASSY CONTROL CENTRE</p><h1>Dashboard</h1></div><button id="logout" class="text-button">Log out</button></div>
-<div class="stats-grid"><div class="panel stat"><span>Total orders</span><strong id="stat-orders">0</strong></div><div class="panel stat"><span>Awaiting payment</span><strong id="stat-payment">0</strong></div><div class="panel stat"><span>Revenue marked paid</span><strong id="stat-revenue">$0.00</strong></div></div>
-<section class="panel admin-section"><div class="admin-section-heading"><div><p class="eyebrow">CUSTOMER ACTIVITY</p><h2>Orders</h2></div><button class="text-button" id="refresh">Refresh</button>
-<button type="button" class="text-button" id="new-month"
-onclick="startNewMonth()">
-    Start New Month
-</button>></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody id="orders-table"></tbody></table></div></section>
-<section class="panel admin-section"><div class="admin-section-heading"><div><p class="eyebrow">INVENTORY CONTROL</p><h2>Stock management</h2><p class="small muted">Add or remove quantities for each product and color. Changes are saved in this browser.</p></div><button class="text-button" id="refresh-stock">Refresh stock</button></div><div class="table-wrap"><table class="stock-table"><thead><tr><th>Product</th><th>Color</th><th>Available</th><th>Set quantity</th><th>Quick actions</th></tr></thead><tbody id="stock-table"></tbody></table></div></section>
-<section class="panel admin-section"><div class="admin-section-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h2>Products</h2></div></div><div id="admin-products" class="admin-products"></div></section>
-</div></main><script src="store-config.js"></script><script src="admin.js"></script></body></html
+
+  <div id="login-screen" class="panel login-panel">
+    <p class="eyebrow">PRIVATE AREA</p>
+    <h1>Welcome back</h1>
+    <p class="muted">Log in with your DaisyClassy administrator account.</p>
+
+    <form id="login-form">
+      <label>
+        Email address
+        <input
+          name="email"
+          type="email"
+          autocomplete="username"
+          required
+          placeholder="Your admin email"
+        >
+      </label>
+
+      <label>
+        Password
+        <input
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          placeholder="Your admin password"
+        >
+      </label>
+
+      <button class="primary-button full-width" type="submit">
+        Log in
+      </button>
+    </form>
+
+    <p id="login-error" class="small" role="alert"></p>
+  </div>
+
+  <div id="dashboard" class="hidden">
+
+    <div class="admin-heading">
+      <div>
+        <p class="eyebrow">DAISYCLASSY CONTROL CENTRE</p>
+        <h1>Dashboard</h1>
+        <p id="admin-email" class="small muted"></p>
+      </div>
+      <button id="logout" class="text-button" type="button">Log out</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="panel stat">
+        <span>Total orders</span>
+        <strong id="stat-orders">0</strong>
+      </div>
+
+      <div class="panel stat">
+        <span>Awaiting payment</span>
+        <strong id="stat-payment">0</strong>
+      </div>
+
+      <div class="panel stat">
+        <span>Revenue marked paid</span>
+        <strong id="stat-revenue">$0.00</strong>
+      </div>
+    </div>
+
+    <section class="panel admin-section">
+      <div class="admin-section-heading">
+        <div>
+          <p class="eyebrow">CUSTOMER ACTIVITY</p>
+          <h2>Orders</h2>
+        </div>
+
+        <button class="text-button" id="refresh" type="button">
+          Refresh
+        </button>
+
+        <button
+          type="button"
+          class="text-button"
+          id="new-month"
+          onclick="startNewMonth()"
+        >
+          Start New Month
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Payment</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="orders-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel admin-section">
+      <div class="admin-section-heading">
+        <div>
+          <p class="eyebrow">INVENTORY CONTROL</p>
+          <h2>Stock management</h2>
+          <p class="small muted">
+            Stock changes are saved in the shared database
+            and visible to the shop and other browsers.
+          </p>
+        </div>
+
+        <button class="text-button" id="refresh-stock" type="button">
+          Refresh stock
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="stock-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Color</th>
+              <th>Available</th>
+              <th>Set quantity</th>
+              <th>Quick actions</th>
+            </tr>
+          </thead>
+          <tbody id="stock-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel admin-section">
+      <div class="admin-section-heading">
+        <div>
+          <p class="eyebrow">YOUR COLLECTION</p>
+          <h2>Products</h2>
+        </div>
+      </div>
+
+      <div id="admin-products" class="admin-products"></div>
+    </section>
+
+  </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="store-config.js"></script>
+<script src="admin.js"></script>
+
+</body>
+</html>
