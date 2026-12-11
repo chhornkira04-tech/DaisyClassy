@@ -1008,24 +1008,28 @@ loadSharedStock().then(loaded => {
   }
 });
 
+
 /* WELCOME SCREEN */
 
-const shopNowButton =
-  document.getElementById("shop-now-button");
+document.addEventListener("DOMContentLoaded", () => {
+  const welcomeScreen = document.getElementById("welcome-screen");
+  const shopNowButton = document.getElementById("shop-now-button");
 
-if (shopNowButton) {
+  if (!welcomeScreen || !shopNowButton) {
+    console.error("Welcome screen or SHOP NOW button was not found.");
+    return;
+  }
+
   shopNowButton.addEventListener("click", () => {
-    document.getElementById("welcome-screen")
-      .classList.add("hidden");
+    welcomeScreen.classList.add("hidden");
 
-    document.querySelectorAll(".store-content")
-      .forEach(element => {
-        element.classList.remove("hidden");
-      });
+    document.querySelectorAll(".store-content").forEach(element => {
+      element.classList.remove("hidden");
+    });
 
     window.scrollTo({
       top: 0,
       behavior: "smooth"
     });
   });
-}
+});
