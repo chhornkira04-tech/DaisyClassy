@@ -979,14 +979,6 @@ $("color-filter").onchange = renderProducts;
 
 /* BANK AND PAYMENT SETTINGS */
 
-$("payment-bank-name").textContent =
-  STORE_CONFIG.bankName.toUpperCase();
-
-$("payment-account-name").textContent =
-  STORE_CONFIG.accountName;
-
-$("payment-account-number").textContent =
-  STORE_CONFIG.accountNumber;
 
 const qr = $("payment-qr");
 
